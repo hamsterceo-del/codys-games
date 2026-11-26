@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Snake</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+#wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;padding:10px}
+#hud{display:flex;justify-content:space-between;width:min(92vw,420px);font-weight:700}
+canvas{background:#111c33;border-radius:14px;box-shadow:0 0 0 2px #1e3a8a;width:min(92vw,420px);height:min(92vw,420px);image-rendering:pixelated}
+#pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px}
+#pad button{height:56px;border:0;border-radius:12px;background:#1e293b;color:#e2e8f0;font-size:22px}
+#pad button:active{background:#334155}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,23,42,.88);gap:14px;text-align:center}
+#ov h1{margin:0;font-size:42px}
+#ov button{padding:14px 34px;font-size:18px;border:0;border-radius:12px;background:#22c55e;color:#052e16;font-weight:800}
+.hide{display:none!important}
+</style></head><body>
+<div id="wrap">
+  <div id="hud"><span>🍎 <b id="sc">0</b></span><span>🏆 <b id="hs">0</b></span></div>
+  <canvas id="c" width="400" height="400"></canvas>
+  <div id="pad"><span></span><button data-d="0,-1">▲</button><span></span><button data-d="-1,0">◀</button><button data-d="0,1">▼</button><button data-d="1,0">▶</button></div>
+</div>
+<div id="ov"><h1>🐍 Snake</h1><div id="msg">Wischen, Pfeiltasten oder Buttons</div><button id="go">Los geht's</button></div>
+<script>
+var N=20,S=20,cv=document.getElementById('c'),x=cv.getContext('2d');
+var snake,dir,next,food,score,timer,speed,hs=+(localStorage.getItem('snake_hs')||0);
+document.getElementById('hs').textContent=hs;
+function rnd(){var p;do{p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(function(s){return s.x==p.x&&s.y==p.y}));return p}
+function start(){snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};next=dir;score=0;speed=130;food=rnd();
+document.getElementById('sc').textContent=0;document.getElementById('ov').classList.add('hide');clearInterval(timer);timer=setInterval(step,speed);draw()}
+function turn(dx,dy){if(dx==-dir.x&&dy==-dir.y)return;next={x:dx,y:dy}}
+function step(){dir=next;var h={x:(snake[0].x+dir.x+N)%N,y:(snake[0].y+dir.y+N)%N};
+if(snake.some(function(s){return s.x==h.x&&s.y==h.y}))return over();
+snake.unshift(h);
+if(h.x==food.x&&h.y==food.y){score++;document.getElementById('sc').textContent=score;food=rnd();
+if(navigator.vibrate)navigator.vibrate(15);if(speed>60){speed-=4;clearInterval(timer);timer=setInterval(step,speed)}}
+else snake.pop();draw()}
+function over(){clearInterval(timer);if(score>hs){hs=score;localStorage.setItem('snake_hs',hs);document.getElementById('hs').textContent=hs}
+document.getElementById('msg').textContent='Game Over – '+score+' Punkte'+(score>=hs&&score>0?' 🏆 Neuer Rekord!':'');
+document.getElementById('go').textContent='Nochmal';document.getElementById('ov').classList.remove('hide')}
+function draw(){x.clearRect(0,0,400,400);x.fillStyle='#ef4444';x.beginPath();x.arc(food.x*S+S/2,food.y*S+S/2,S/2-2,0,7);x.fill();
+snake.forEach(function(s,i){x.fillStyle=i?'#22c55e':'#86efac';x.fillRect(s.x*S+1,s.y*S+1,S-2,S-2)})}
+document.getElementById('go').onclick=start;
+[].forEach.call(document.querySelectorAll('#pad button'),function(b){b.addEventListener('pointerdown',function(e){e.preventDefault();var d=b.dataset.d.split(',');turn(+d[0],+d[1])})});
+addEventListener('keydown',function(e){var k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(k){e.preventDefault();turn(k[0],k[1])}});
+var t0;addEventListener('touchstart',function(e){t0=e.touches[0]},{passive:true});
+addEventListener('touchend',function(e){if(!t0)return;var t=e.changedTouches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;
+if(Math.max(Math.abs(dx),Math.abs(dy))>24){Math.abs(dx)>Math.abs(dy)?turn(dx>0?1:-1,0):turn(0,dy>0?1:-1)}t0=null},{passive:true});
+</script></body></html>
