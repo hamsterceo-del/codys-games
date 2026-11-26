@@ -1,50 +1,142 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Snake</title>
+<title>Sandbox</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
-#wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;padding:10px}
-#hud{display:flex;justify-content:space-between;width:min(92vw,420px);font-weight:700}
-canvas{background:#111c33;border-radius:14px;box-shadow:0 0 0 2px #1e3a8a;width:min(92vw,420px);height:min(92vw,420px);image-rendering:pixelated}
-#pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px}
-#pad button{height:56px;border:0;border-radius:12px;background:#1e293b;color:#e2e8f0;font-size:22px}
-#pad button:active{background:#334155}
-#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,23,42,.88);gap:14px;text-align:center}
-#ov h1{margin:0;font-size:42px}
-#ov button{padding:14px 34px;font-size:18px;border:0;border-radius:12px;background:#22c55e;color:#052e16;font-weight:800}
-.hide{display:none!important}
+html,body{margin:0;height:100%;background:#0b0f1a;color:#e5e7eb;font-family:system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100%}
+#els{display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:#111827}
+#els button{flex:1 0 auto;min-width:58px;padding:7px 6px;border:2px solid transparent;border-radius:8px;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
+#els button.on{border-color:#fff;box-shadow:0 0 0 2px #3b82f6}
+#wrap{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;background:#05070d}
+#bar{display:flex;gap:6px;padding:6px;background:#111827;align-items:center}
+#bar button{padding:9px 12px;border:0;border-radius:8px;background:#1f2937;color:#e5e7eb;font-size:15px;font-weight:700}
+#bar .sp{flex:1;text-align:center;font-size:12px;color:#9ca3af}
 </style></head><body>
-<div id="wrap">
-  <div id="hud"><span>🍎 <b id="sc">0</b></span><span>🏆 <b id="hs">0</b></span></div>
-  <canvas id="c" width="400" height="400"></canvas>
-  <div id="pad"><span></span><button data-d="0,-1">▲</button><span></span><button data-d="-1,0">◀</button><button data-d="0,1">▼</button><button data-d="1,0">▶</button></div>
+<div id="app">
+<div id="els"></div>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="bar"><button id="bm">−</button><button id="bp">+</button><span class="sp" id="info"></span><button id="pause">⏸</button><button id="clr">🗑</button></div>
 </div>
-<div id="ov"><h1>🐍 Snake</h1><div id="msg">Wischen, Pfeiltasten oder Buttons</div><button id="go">Los geht's</button></div>
 <script>
-var N=20,S=20,cv=document.getElementById('c'),x=cv.getContext('2d');
-var snake,dir,next,food,score,timer,speed,hs=+(localStorage.getItem('snake_hs')||0);
-document.getElementById('hs').textContent=hs;
-function rnd(){var p;do{p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(function(s){return s.x==p.x&&s.y==p.y}));return p}
-function start(){snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};next=dir;score=0;speed=130;food=rnd();
-document.getElementById('sc').textContent=0;document.getElementById('ov').classList.add('hide');clearInterval(timer);timer=setInterval(step,speed);draw()}
-function turn(dx,dy){if(dx==-dir.x&&dy==-dir.y)return;next={x:dx,y:dy}}
-function step(){dir=next;var h={x:(snake[0].x+dir.x+N)%N,y:(snake[0].y+dir.y+N)%N};
-if(snake.some(function(s){return s.x==h.x&&s.y==h.y}))return over();
-snake.unshift(h);
-if(h.x==food.x&&h.y==food.y){score++;document.getElementById('sc').textContent=score;food=rnd();
-if(navigator.vibrate)navigator.vibrate(15);if(speed>60){speed-=4;clearInterval(timer);timer=setInterval(step,speed)}}
-else snake.pop();draw()}
-function over(){clearInterval(timer);if(score>hs){hs=score;localStorage.setItem('snake_hs',hs);document.getElementById('hs').textContent=hs}
-document.getElementById('msg').textContent='Game Over – '+score+' Punkte'+(score>=hs&&score>0?' 🏆 Neuer Rekord!':'');
-document.getElementById('go').textContent='Nochmal';document.getElementById('ov').classList.remove('hide')}
-function draw(){x.clearRect(0,0,400,400);x.fillStyle='#ef4444';x.beginPath();x.arc(food.x*S+S/2,food.y*S+S/2,S/2-2,0,7);x.fill();
-snake.forEach(function(s,i){x.fillStyle=i?'#22c55e':'#86efac';x.fillRect(s.x*S+1,s.y*S+1,S-2,S-2)})}
-document.getElementById('go').onclick=start;
-[].forEach.call(document.querySelectorAll('#pad button'),function(b){b.addEventListener('pointerdown',function(e){e.preventDefault();var d=b.dataset.d.split(',');turn(+d[0],+d[1])})});
-addEventListener('keydown',function(e){var k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(k){e.preventDefault();turn(k[0],k[1])}});
-var t0;addEventListener('touchstart',function(e){t0=e.touches[0]},{passive:true});
-addEventListener('touchend',function(e){if(!t0)return;var t=e.changedTouches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;
-if(Math.max(Math.abs(dx),Math.abs(dy))>24){Math.abs(dx)>Math.abs(dy)?turn(dx>0?1:-1,0):turn(0,dy>0?1:-1)}t0=null},{passive:true});
+// ---------- Simulation ----------
+var EMPTY=0,WALL=1,SAND=2,WATER=3,FIRE=4,WOOD=5,SMOKE=6,STEAM=7,LAVA=8,STONE=9,OIL=10,PLANT=11,ACID=12,ICE=13,POWDER=14,ERASE=255;
+// n=Name, c=Farbe, k=Art (s=statisch,p=Pulver,l=Flüssig,g=Gas,f=Feuer), d=Dichte, f=brennbar, sp=Fließweite
+var DEF=[];
+DEF[EMPTY]={n:'Leer',c:[5,7,13],k:'e',d:0};
+DEF[WALL]={n:'Wand',c:[110,110,118],k:'s',d:99};
+DEF[SAND]={n:'Sand',c:[226,196,120],k:'p',d:5};
+DEF[WATER]={n:'Wasser',c:[40,110,235],k:'l',d:2,sp:5};
+DEF[FIRE]={n:'Feuer',c:[255,110,20],k:'f',d:0};
+DEF[WOOD]={n:'Holz',c:[125,82,42],k:'s',d:99,f:.03};
+DEF[SMOKE]={n:'Rauch',c:[80,80,86],k:'g',d:0};
+DEF[STEAM]={n:'Dampf',c:[190,200,220],k:'g',d:0};
+DEF[LAVA]={n:'Lava',c:[235,75,10],k:'l',d:3,sp:1};
+DEF[STONE]={n:'Stein',c:[125,125,132],k:'p',d:6};
+DEF[OIL]={n:'Öl',c:[78,56,30],k:'l',d:1,sp:3,f:.4};
+DEF[PLANT]={n:'Pflanze',c:[40,175,60],k:'s',d:99,f:.06};
+DEF[ACID]={n:'Säure',c:[130,240,50],k:'l',d:2,sp:3};
+DEF[ICE]={n:'Eis',c:[165,220,255],k:'s',d:99};
+DEF[POWDER]={n:'Pulver',c:[55,55,60],k:'p',d:5,f:1};
+
+var W=160,H=240,N,t,life,shade,moved,tag=1,R=Math.random;
+function init(w,h){W=w;H=h;N=W*H;t=new Uint8Array(N);life=new Uint8Array(N);shade=new Uint8Array(N);moved=new Uint8Array(N)}
+function set(i,e){t[i]=e;shade[i]=(R()*16)|0;life[i]=e==FIRE?20+R()*40:e==SMOKE?40+R()*60:e==STEAM?60+R()*80:0}
+function swap(i,j){var a=t[i];t[i]=t[j];t[j]=a;a=life[i];life[i]=life[j];life[j]=a;a=shade[i];shade[i]=shade[j];shade[j]=a;moved[j]=tag;moved[i]=tag}
+function kind(e){return DEF[e].k}
+// darf Element mit Dichte d in Zelle j?
+function ok(j,d){var e=t[j];if(e==EMPTY)return true;var k=DEF[e].k;if(k=='g')return true;if(k=='l')return DEF[e].d<d;return false}
+function idx(x,y){return (x<0||x>=W||y<0||y>=H)?-1:y*W+x}
+function nb(x,y){var dx=((R()*3)|0)-1,dy=((R()*3)|0)-1;return idx(x+dx,y+dy)}
+function explode(cx,cy,r){for(var y=-r;y<=r;y++)for(var x=-r;x<=r;x++){if(x*x+y*y>r*r)continue;var j=idx(cx+x,cy+y);if(j<0||t[j]==WALL)continue;if(t[j]==POWDER){t[j]=FIRE;life[j]=2}else set(j,R()<.7?FIRE:SMOKE)}}
+
+function fall(i,x,y,d){
+  var b=idx(x,y+1);if(b>=0&&ok(b,d)){swap(i,b);return true}
+  var s=R()<.5?1:-1,a=idx(x+s,y+1),c=idx(x-s,y+1);
+  if(a>=0&&ok(a,d)){swap(i,a);return true}
+  if(c>=0&&ok(c,d)){swap(i,c);return true}
+  return false}
+function flow(i,x,y,d,sp){
+  var s=R()<.5?1:-1,best=-1;
+  for(var k=1;k<=sp;k++){var j=idx(x+s*k,y);if(j<0||!ok(j,d))break;best=j}
+  if(best<0)for(var k=1;k<=sp;k++){var j=idx(x-s*k,y);if(j<0||!ok(j,d))break;best=j}
+  if(best>=0)swap(i,best)}
+function rise(i,x,y){
+  var s=R()<.5?1:-1,u=idx(x,y-1),a=idx(x+s,y-1),b=idx(x+s,y);
+  if(u>=0&&t[u]==EMPTY&&R()<.8)swap(i,u);else if(a>=0&&t[a]==EMPTY)swap(i,a);else if(b>=0&&t[b]==EMPTY)swap(i,b)}
+
+function upd(i,x,y){
+  var e=t[i],D=DEF[e],j;
+  switch(e){
+  case SAND:case STONE:fall(i,x,y,D.d);return;
+  case POWDER:fall(i,x,y,D.d);return;
+  case WATER:case OIL:case ACID:
+    if(e==ACID){j=nb(x,y);if(j>=0&&t[j]!=EMPTY&&t[j]!=WALL&&t[j]!=ACID&&R()<.08){set(j,R()<.3?SMOKE:EMPTY);if(R()<.25){set(i,EMPTY);return}}}
+    if(!fall(i,x,y,D.d))flow(i,x,y,D.d,D.sp);return;
+  case LAVA:
+    j=nb(x,y);if(j>=0){var n=t[j];
+      if(n==WATER){set(i,STONE);set(j,STEAM);return}
+      if(n==ICE){set(j,WATER)}
+      else if(DEF[n].f&&R()<DEF[n].f*3)set(j,FIRE);
+      else if(n==EMPTY&&R()<.004&&j<i)set(j,FIRE)}
+    if(R()<.5){if(!fall(i,x,y,D.d))flow(i,x,y,D.d,D.sp)}return;
+  case FIRE:
+    j=nb(x,y);if(j>=0){var n=t[j];
+      if(n==POWDER){explode(j%W,(j/W)|0,5);return}
+      if(n==WATER){set(i,EMPTY);set(j,STEAM);return}
+      if(n==ICE&&R()<.2)set(j,WATER);
+      else if(DEF[n].f&&R()<DEF[n].f)set(j,FIRE)}
+    if(life[i]>0)life[i]--;
+    if(life[i]==0){set(i,R()<.35?SMOKE:EMPTY);return}
+    if(R()<.4)rise(i,x,y);return;
+  case SMOKE:case STEAM:
+    if(life[i]>0)life[i]--;
+    if(life[i]==0){set(i,e==STEAM&&R()<.25?WATER:EMPTY);return}
+    rise(i,x,y);return;
+  case ICE:j=nb(x,y);if(j>=0&&t[j]==WATER&&R()<.004)set(j,ICE);return;
+  case PLANT:j=nb(x,y);if(j>=0&&t[j]==WATER&&R()<.03)set(j,PLANT);return;
+  }}
+function step(){
+  tag=tag==255?1:tag+1;var dir=tag&1;
+  for(var y=H-1;y>=0;y--){
+    for(var k=0;k<W;k++){var x=dir?k:W-1-k,i=y*W+x;
+      if(t[i]==EMPTY||moved[i]==tag)continue;upd(i,x,y)}}}
+//UI
+// ---------- Darstellung & Bedienung ----------
+var cv=document.getElementById('c'),cx=cv.getContext('2d'),img,buf,pal=new Uint32Array(256*16);
+function mkPal(){for(var e=0;e<DEF.length;e++){if(!DEF[e])continue;var c=DEF[e].c;for(var s=0;s<16;s++){var f=.82+s/16*.32;
+  pal[e*16+s]=(255<<24)|(Math.min(255,c[2]*f)<<16)|(Math.min(255,c[1]*f)<<8)|Math.min(255,c[0]*f)}}
+  var fc=[[255,60,10],[255,120,20],[255,180,40],[255,230,120]];for(var s=0;s<16;s++){var c=fc[s&3];pal[FIRE*16+s]=(255<<24)|(c[2]<<16)|(c[1]<<8)|c[0]}}
+function resize(){var r=cv.parentNode.getBoundingClientRect(),w=Math.min(200,Math.max(100,Math.round(r.width/3)));
+  var h=Math.max(80,Math.round(w*r.height/r.width));init(w,h);cv.width=w;cv.height=h;img=cx.createImageData(w,h);buf=new Uint32Array(img.data.buffer)}
+function render(){var bg=pal[0];for(var i=0;i<N;i++){var e=t[i];buf[i]=e?(e==FIRE?pal[FIRE*16+((R()*16)|0)]:pal[e*16+shade[i]]):bg}cx.putImageData(img,0,0)}
+
+var cur=SAND,br=3,sizes=[1,2,3,5,8,12],bi=2,paused=false,down=false,px=-1,py=-1,lx=-1,ly=-1;
+var order=[SAND,WATER,FIRE,WOOD,WALL,STONE,LAVA,OIL,PLANT,ACID,ICE,POWDER,SMOKE,STEAM,ERASE];
+var els=document.getElementById('els');
+order.forEach(function(e){var b=document.createElement('button');var c=e==ERASE?[60,60,70]:DEF[e].c;
+  b.textContent=e==ERASE?'Radierer':DEF[e].n;b.style.background='rgb('+c.join(',')+')';
+  b.onclick=function(){cur=e;[].forEach.call(els.children,function(x){x.classList.remove('on')});b.classList.add('on');info()};
+  if(e==cur)b.classList.add('on');els.appendChild(b)});
+function info(){document.getElementById('info').textContent=(cur==ERASE?'Radierer':DEF[cur].n)+' · Pinsel '+sizes[bi]+(paused?' · Pause':'')}
+function paint(x0,y0){var r=sizes[bi],k=cur==ERASE?'x':DEF[cur].k,p=(k=='s'||k=='x')?1:(k=='f'?.5:.35);
+  for(var y=-r;y<=r;y++)for(var x=-r;x<=r;x++){if(x*x+y*y>r*r+r)continue;var i=idx(x0+x,y0+y);if(i<0)continue;
+    if(cur==ERASE){t[i]=EMPTY;continue}if(t[i]==EMPTY&&R()<p)set(i,cur)}}
+function line(x0,y0,x1,y1){var dx=x1-x0,dy=y1-y0,n=Math.max(Math.abs(dx),Math.abs(dy),1);for(var s=0;s<=n;s++)paint(Math.round(x0+dx*s/n),Math.round(y0+dy*s/n))}
+function pos(ev){var r=cv.getBoundingClientRect();px=Math.floor((ev.clientX-r.left)/r.width*W);py=Math.floor((ev.clientY-r.top)/r.height*H)}
+cv.addEventListener('pointerdown',function(ev){ev.preventDefault();cv.setPointerCapture(ev.pointerId);down=true;pos(ev);lx=px;ly=py;paint(px,py)});
+cv.addEventListener('pointermove',function(ev){if(!down)return;pos(ev);line(lx,ly,px,py);lx=px;ly=py});
+['pointerup','pointercancel','pointerleave'].forEach(function(n){cv.addEventListener(n,function(){down=false})});
+document.getElementById('bm').onclick=function(){bi=Math.max(0,bi-1);info()};
+document.getElementById('bp').onclick=function(){bi=Math.min(sizes.length-1,bi+1);info()};
+document.getElementById('pause').onclick=function(){paused=!paused;this.textContent=paused?'▶':'⏸';info()};
+document.getElementById('clr').onclick=function(){t.fill(0);life.fill(0)};
+function loop(){if(down)paint(px,py);if(!paused){step();step()}render();requestAnimationFrame(loop)}
+mkPal();resize();info();
+// Startszene: Boden + kleines Becken
+for(var x=0;x<W;x++){set(idx(x,H-1),WALL)}
+for(var y=H-12;y<H-1;y++){set(idx(Math.floor(W*.3),y),WALL);set(idx(Math.floor(W*.7),y),WALL)}
+loop();
 </script></body></html>
